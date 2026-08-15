@@ -1,0 +1,236 @@
+{
+  "target": {
+    "name": "Bridge2 (\"TxFlow Bridge\")",
+    "address": "0xcDE3F99bCB4c91e19124e41730489EAeFEc24565",
+    "chain": "Arbitrum One",
+    "chainid": 42161,
+    "chain_note": "Brief supplied an etherscan.io (Ethereum mainnet) link. eth_getCode on chain 1 returns 0x for this address \u2014 nothing is deployed there. Real bytecode + verified source exists on Arbitrum One (chainid 42161), corroborated by DeFiLlama listing TxFlow as live on Arbitrum + TxFlow L1.",
+    "deploy_block": 440058526,
+    "deploy_time_utc": "2026-03-09T18:14:35Z",
+    "deploy_tx": "0x2ebb1ced884e98e40b3477c35f7f9096381a7f4d4f09475c7f4eb286a8f1978d",
+    "deployer": "0x24E2A6af03F80F8600d60c0b7DE061dF47898A4a",
+    "deployer_nonce": 1,
+    "deployer_eth": "0.0079",
+    "compiler": "v0.8.28+commit.7893614a",
+    "optimizer_runs": 200,
+    "evm_version": "cancun",
+    "is_proxy": false,
+    "proxy_note": "Etherscan auto-flag = not a proxy. Confirmed by source review: no fallback(), no delegatecall, concrete state variables, immutable-style domainSeparator set directly in constructor."
+  },
+  "hyperliquid_diff": {
+    "repo": "github.com/hyperliquid-dex/contracts",
+    "bridge2_diff": [
+      "Comment: \"Hyperliquid L1\" \u2192 \"Txflow L1\" (cosmetic)",
+      "Imports: @openzeppelin/contracts/security/{Pausable,ReentrancyGuard}.sol \u2192 utils/{...}.sol, and draft-ERC20Permit.sol \u2192 ERC20Permit.sol (OZ 5.4.0 path rename vs Hyperliquid's older OZ version \u2014 no behavior change)",
+      "getCurBlockNumber(): added `|| block.chainid == 31337` alongside existing `1337` local-dev check (Hardhat vs Foundry default chain id \u2014 both are no-ops on Arbitrum mainnet, real path always calls ArbSys)"
+    ],
+    "signature_diff": [
+      "EIP-712 domain name \"Exchange\" \u2192 \"TxFlow\"",
+      "EIP-712 domain version \"1\" \u2192 \"869\" (presumed TxFlow L1 chain id \u2014 not independently confirmed)"
+    ],
+    "conclusion": "Zero changes to quorum math, signature verification, access control, or fund-movement logic. The domain-separator rebrand is the *correct*, necessary change (prevents cross-protocol signature replay against Hyperliquid's own live bridge). BatchDeposit.sol has no counterpart in the Hyperliquid repo (404) \u2014 confirmed TxFlow-only test scaffolding."
+  },
+  "downstream": {
+    "usdc": {
+      "address": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+      "verified_genuine": "Confirmed as Circle-issued native USDC on Arbitrum One via Circle's own public announcement (address matches Circle's official tweet) and Arbiscan's \"Circle: USDC Token\" label.",
+      "wiring": "Set once in Bridge2's constructor as usdcToken; no setter function exists anywhere in the ABI \u2014 cannot be changed post-deployment short of a full redeploy.",
+      "proxy_type": "FiatTokenProxy (Circle's own legacy pre-EIP1967 admin-upgradeable proxy)",
+      "implementation": "0x86E721b43d4ECFa71119Dd38c0f938A75Fdb57B3",
+      "implementation_name": "FiatTokenV2_2",
+      "implementation_compiler": "v0.6.12+commit.27d51765",
+      "proxy_admin_storage_note": "EIP-1967 admin slot is empty (0x0). Admin lives in legacy slot 0 instead, confirming Circle's own older AdminUpgradeabilityProxy convention rather than EIP-1967.",
+      "proxy_admin": "0xc7a599037fDa4Ff8029df9a042Af6053d061ebc9",
+      "proxy_admin_note": "Can swap USDC's entire implementation logic. Circle's own well-known, industry-standard governance shared by virtually every USDC integration on Arbitrum \u2014 not TxFlow-specific, noted for completeness rather than re-audited.",
+      "other_roles_note": "FiatTokenV2_2 carries Circle's standard owner / masterMinter / pauser / blacklister roles, which have power over the bridge's held balance (e.g. Circle could blacklist the bridge address or pause USDC network-wide). Out of TxFlow's control, standard/expected, not decomposed further here.",
+      "bridge_balance_raw": "14777369288863",
+      "bridge_balance_usdc": "14,777,369.29",
+      "tvl_note": "Brief states TVL $14,758,741. On-chain balanceOf(bridge) = $14,777,369.29 \u2014 within normal snapshot-timing variance, not a discrepancy."
+    },
+    "arbsys": {
+      "address": "0x0000000000000000000000000000000000000064",
+      "note": "Arbitrum Nitro system precompile, called only for arbBlockNumber() to measure the dispute period in L2 blocks. Fixed protocol infrastructure, not a private-key-controlled or upgradeable contract \u2014 no Solidity source to audit in the conventional sense; behavior is defined by the Nitro node software itself."
+    },
+    "no_other_calls": "Full source review confirms Bridge2's only external call surface is {usdcToken.permit/transferFrom/safeTransfer} and {ArbSys.arbBlockNumber}. No router, oracle, treasury, or minter contract is referenced anywhere in the logic."
+  },
+  "hot_validators": [
+    {
+      "addr": "0x31f7babd4e0649983aA2c5D4229fd4B0A53C8134",
+      "power": 1000,
+      "nonce": 7729,
+      "eth": "0.0912"
+    },
+    {
+      "addr": "0xF4E71B19749df62b1696FA017D07806BA7e426e7",
+      "power": 1000,
+      "nonce": 7862,
+      "eth": "0.0923"
+    },
+    {
+      "addr": "0xE715d160cB48afaacC29716c39FE8e3925388Aa0",
+      "power": 1000,
+      "nonce": 6455,
+      "eth": "0.0976"
+    },
+    {
+      "addr": "0xB4ff72F641E32CDccE4eD47BF729108fc6F102a0",
+      "power": 1000,
+      "nonce": 8035,
+      "eth": "0.0948"
+    }
+  ],
+  "cold_validators": [
+    {
+      "addr": "0xC20cA0E8D9EB1d4C68f4ea38F3cE3DBC848f0fd6",
+      "power": 1000,
+      "nonce": 0,
+      "eth": "0"
+    },
+    {
+      "addr": "0xaE4f28b7eE42Cb0B0bE6ebe279ef4846197c96e2",
+      "power": 1000,
+      "nonce": 0,
+      "eth": "0"
+    },
+    {
+      "addr": "0x5121a8245C820613f1787734D7dA0d9cc50960Cf",
+      "power": 1000,
+      "nonce": 0,
+      "eth": "0"
+    },
+    {
+      "addr": "0xd8048E11796d96b41b685c9420fB7d9E98946aA9",
+      "power": 1000,
+      "nonce": 0,
+      "eth": "0"
+    }
+  ],
+  "validator_set": {
+    "epoch": 1,
+    "total_power": 4000,
+    "quorum_rule": "3 \u00d7 signed power > 2 \u00d7 total power \u21d2 need > 2666.67 of 4000 \u21d2 3 of 4 equal-weight keys",
+    "reconstruction_method": "Contract stores only keccak256 checkpoints (hotValidatorSetHash / coldValidatorSetHash), not raw address lists. Decoded constructor calldata for the epoch-0 set, then recomputed makeValidatorSetHash(addrs, powers, epoch=1) locally \u2014 it matches the live on-chain hotValidatorSetHash/coldValidatorSetHash exactly, cryptographically proving membership is UNCHANGED since deployment; only the epoch counter advanced.",
+    "epoch_transition_tx": "0x2f804ef8a78397de9d07f9e990bd7d031359066d6fc77d80fbcec401578938ec",
+    "epoch_transition_time_utc": "2026-03-24T03:15:09Z",
+    "hot_hash": "0x07e1cb81ff281fcad89b54947e075cc77b9573113b85c7cf14590336533be690",
+    "cold_hash": "0xed35794446169d45157d66c988082a4a2bbe664ae60fc9cd9b12d257d0424409",
+    "all_eoa": "All 8 addresses confirmed EOAs (eth_getCode = 0x) \u2014 no multisig/smart-contract wallet logic protects any of them.",
+    "hot_activity": "Actively used: nonces 6,455\u20138,035, each funded with ~0.09 ETH (gas only). In the most recent 200 bridge transactions, 100% of batchedRequestWithdrawals/batchedFinalizeWithdrawals calls came directly from these 4 addresses, near-evenly split (47\u201350 each) \u2014 consistent with one automated relayer per validator.",
+    "cold_activity": "Pristine: nonce = 0 and ETH balance = 0 for all 4 \u2014 have never sent a single on-chain transaction. Textbook air-gapped cold-key hygiene; signatures (when produced) must be relayed by someone else's transaction."
+  },
+  "hot_capabilities": [
+    "requestWithdrawal \u2014 move usdcToken to ANY destination address (subject to dispute period before finalize)",
+    "updateValidatorSet \u2014 replace the active validator set (subject to dispute period; new epoch must exceed current)",
+    "modifyLocker(add) / modifyFinalizer(add) \u2014 grant locker/finalizer status to a new address"
+  ],
+  "cold_capabilities": [
+    "emergencyUnlock \u2014 while paused: atomically install an entirely new hot+cold validator set AND unpause, in one transaction",
+    "invalidateWithdrawals \u2014 permanently kill specific pending withdrawals before they finalize (the honest backstop)",
+    "changeDisputePeriodSeconds / changeBlockDurationMillis / changeLockerThreshold \u2014 retune every timing/threshold parameter",
+    "modifyLocker(remove) / modifyFinalizer(remove) \u2014 revoke locker/finalizer status"
+  ],
+  "lockers_finalizers": {
+    "current_set": "Exactly the 4 hot addresses \u2014 nothing more.",
+    "verification": [
+      "Constructor auto-registers all hot addresses as both lockers and finalizers at deployment",
+      "Zero ModifiedLocker and zero ModifiedFinalizer events emitted in full contract history (block 0 \u2192 latest)",
+      "Direct current-state eth_call: lockers()/finalizers() = true for all 4 hot addresses, false for all 4 cold addresses"
+    ],
+    "locker_threshold": 1,
+    "structural_note": "Lockers and finalizers are currently the SAME 4 keys as the hot validator set \u2014 no operationally independent third party holds either role today. The only checks on a fraudulent hot-quorum withdrawal inside the live 200-second window are (a) one of those same 4 hot keys acting as an honest locker, or (b) the separately-keyed cold quorum calling invalidateWithdrawals in time.",
+    "live_voting_lock": "getLockersVotingLock() currently returns an empty array \u2014 nobody is voting to pause right now."
+  },
+  "live_state": {
+    "epoch": 1,
+    "totalValidatorPower": 4000,
+    "nValidators": 4,
+    "disputePeriodSeconds": 200,
+    "disputePeriodHuman": "\u2248 3.3 minutes",
+    "blockDurationMillis": 350,
+    "lockerThreshold": 1,
+    "paused": false,
+    "pendingValidatorSetUpdate_updateTime": 0,
+    "pendingValidatorSetUpdate_note": "0 = no update currently mid-flight; last one fully finalized 2026-03-24.",
+    "config_change_history": "Zero ChangedDisputePeriodSeconds / ChangedBlockDurationMillis / ChangedLockerThreshold events ever \u2014 every config value is still exactly what it was set to at deployment.",
+    "eth_balance_of_bridge": "0"
+  },
+  "spam_tokens": [
+    {
+      "addr": "0x7C1803b7FF650e602DB598285391750C674A5783",
+      "symbol": "\u1ee4SDC",
+      "name": "\u1ee4SDC",
+      "note": "dotted-U homoglyph of USDC (U+1EE4)",
+      "transfers": 5
+    },
+    {
+      "addr": "0xC09978783365361538c50c1036f3958509886418",
+      "symbol": "U\u1e62DC",
+      "name": "US\u1e0c Coin",
+      "note": "dotted-S / dotted-D homoglyphs of USD Coin (U+1E62, U+1E0C)",
+      "transfers": 9
+    },
+    {
+      "addr": "0xcB1a2aA3F7825841D77554f9CEfbB3C892a36a76",
+      "symbol": "TWBC",
+      "name": "TW Bridge Coin",
+      "note": "impersonates a \"bridge coin\" brand",
+      "transfers": 7
+    },
+    {
+      "addr": "0xFC1c85Af1708f62EAD997D76dECB9c8A8363bcd7",
+      "symbol": "",
+      "name": "",
+      "note": "no metadata set",
+      "transfers": 1
+    },
+    {
+      "addr": "0x58DE8393FDf9Bfe088006Ea3C7bE06ab95fEB325",
+      "symbol": "",
+      "name": "",
+      "note": "no metadata set",
+      "transfers": 1
+    },
+    {
+      "addr": "0x8B8E8693519A6f4670eEE92B516d848072324A25",
+      "symbol": "",
+      "name": "",
+      "note": "no metadata set",
+      "transfers": 2
+    },
+    {
+      "addr": "0x6A3Aa93e1b92190BBf77CedCbcb80B5C2a22727d",
+      "symbol": "",
+      "name": "",
+      "note": "no metadata set",
+      "transfers": 3
+    },
+    {
+      "addr": "0xa1259f96d61665b6FD2f70A8070971893E559E5B",
+      "symbol": "",
+      "name": "",
+      "note": "no metadata set",
+      "transfers": 1
+    }
+  ],
+  "spam_summary": {
+    "total_rows_scanned": 10000,
+    "pages_scanned": 10,
+    "distinct_contracts": 9,
+    "real_usdc_transfers": 9971,
+    "spam_transfers": 29,
+    "all_unverified": true,
+    "all_inbound_only": true,
+    "note": "Every single transfer from all 8 lookalike contracts flows INTO the bridge address, never out. Bridge2's own code has zero path to call, hold meaningfully, or be tricked by any token other than its immutable usdcToken. Classic address-poisoning/dust-spam pattern targeting a high-TVL address \u2014 not a custody threat, but a trap for anyone (human or tooling) who reads \u2018token transfer\u2019 history without checking contract identity, and for users who might later copy a lookalike address from the bridge's own history. Two of the blank-metadata contracts were funded from the same origin address (0x76B37Dec80c504B5F179Cc26B352Bafcd7Ba86BC), suggesting one automated operator sweeping many high-TVL addresses, not something aimed uniquely at TxFlow."
+  },
+  "bundled_test_code": {
+    "batchdeposit": "BatchDeposit.sol \u2014 generic double-transferFrom helper, explicitly commented \"Helper contract for testing batch deposits\". No counterpart in Hyperliquid's repo. Not referenced anywhere in Bridge2.sol.",
+    "usdctesttoken": "USDCTestToken.sol \u2014 a mintable mock USDC clone for local testing. Not referenced anywhere in Bridge2.sol.",
+    "bundling_reason": "Both appear only because Etherscan verification submits the full compiler input (every file in the same compilation unit as Bridge2.sol), not because either is part of the deployed contract's own logic.",
+    "no_deployment_evidence": "No on-chain evidence either was separately deployed to Arbitrum mainnet in connection with this bridge \u2014 flagged in gaps since a full bytecode-similarity sweep of Arbitrum wasn't possible with available tooling.",
+    "legacy_bridge_comment": "Bridge2.sol's header comment \u2014 \"'Bridge2' is to distinguish from the legacy Bridge contract\" \u2014 is inherited verbatim from Hyperliquid's own template. The deployer's nonce is 1 (its only-ever transaction is this Bridge2 deployment), so there's no on-chain evidence TxFlow itself has a predecessor \"Bridge\" v1 contract from this deployer."
+  },
+  "relayer_note": {
+    "addr": "0xCf7c9D9F1673154258FddE8A88200020E3e4AcF6",
+    "note": "EOA, appears 4 times in the most recent 200 bridge transactions calling batchedDepositWithPermit \u2014 a fully permissionless function gated only by the depositor's own permit signature, not validator signatures. No special privilege; observed for completeness."
+  }
+}

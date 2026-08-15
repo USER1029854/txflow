@@ -1,0 +1,13 @@
+--- hl_Signature.sol	2026-08-15 17:32:08.780046662 +0000
++++ src/project/contracts/Signature.sol	2026-08-15 17:24:12.226583208 +0000
+@@ -29,8 +29,8 @@
+     keccak256(
+       abi.encode(
+         EIP712_DOMAIN_SEPARATOR,
+-        keccak256(bytes("Exchange")),
+-        keccak256(bytes("1")),
++         keccak256(bytes("TxFlow")),
++         keccak256(bytes("869")),
+         block.chainid,
+         VERIFYING_CONTRACT
+       )

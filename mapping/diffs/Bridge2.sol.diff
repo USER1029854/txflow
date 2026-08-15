@@ -1,0 +1,35 @@
+--- hl_bridge2.sol	2026-08-15 17:31:31.620648768 +0000
++++ src/project/contracts/Bridge2.sol	2026-08-15 17:24:12.226286977 +0000
+@@ -1,7 +1,7 @@
+ // SPDX-License-Identifier: UNLICENSED
+ 
+ /*
+-    This bridge contract runs on Arbitrum, operating alongside the Hyperliquid L1.
++    This bridge contract runs on Arbitrum, operating alongside the Txflow L1.
+     The only asset for now is USDC, though the logic extends to any other ERC20 token on Arbitrum.
+     The L1 runs tendermint consensus, with validator set updates happening at the end of each epoch.
+     Epoch duration TBD, but likely somewhere between 1 day and 1 week.
+@@ -67,11 +67,11 @@
+ 
+ pragma solidity ^0.8.9;
+ 
+-import "@openzeppelin/contracts/security/Pausable.sol";
+-import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
++import "@openzeppelin/contracts/utils/Pausable.sol";
++import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+ import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+ import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+-import "@openzeppelin/contracts/token/ERC20/extensions/draft-ERC20Permit.sol";
++import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
+ import "@arbitrum/nitro-contracts/src/precompiles/ArbSys.sol";
+ import "./Signature.sol";
+ 
+@@ -388,7 +388,7 @@
+   }
+ 
+   function getCurBlockNumber() private view returns (uint64) {
+-    if (block.chainid == 1337) {
++    if (block.chainid == 1337 || block.chainid == 31337) {
+       return uint64(block.number);
+     }
+     return uint64(ArbSys(address(100)).arbBlockNumber());
