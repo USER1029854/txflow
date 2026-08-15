@@ -4,6 +4,9 @@ Adversarial review of `Bridge2` (`0xcDE3F99bCB4c91e19124e41730489EAeFEc24565`, A
 **14,780,289.11 USDC** at time of review. The question asked was narrow and economic, not stylistic: *can an
 attacker with no keys, no privileges, and little capital extract protocol-scale value or seize control?*
 
+A designed HTML version of this document is included at [`AUDIT.html`](./AUDIT.html) (open locally, or view
+the [published artifact](https://claude.ai/code/artifact/0ac8209f-1220-43ec-bbdb-f39d1ea90b46)).
+
 > ## Result: **0 qualifying findings.**
 >
 > No reachable state was found in which an unprivileged, low-capital attacker gains value or authority

@@ -8,6 +8,8 @@ This is a mapping exercise, not an exploitability assessment: it exists so a sub
 
 **[`mapping/REPORT.md`](./mapping/REPORT.md)** — the full write-up. A designed HTML version is also included at [`mapping/REPORT.html`](./mapping/REPORT.html) (open locally, or view the [published artifact](https://claude.ai/code/artifact/af7da76c-a26b-4108-b154-37f76c1dec54)).
 
+**[`audit/AUDIT.md`](./audit/AUDIT.md)** — the follow-on exploitability audit that consumed this map: whether an unprivileged, low-capital attacker can extract protocol-scale value or seize control. **Result: 0 qualifying findings**, with the verification receipts and 26 dismissed candidates behind that result. Designed version at [`audit/AUDIT.html`](./audit/AUDIT.html) ([published artifact](https://claude.ai/code/artifact/0ac8209f-1220-43ec-bbdb-f39d1ea90b46)).
+
 ## Layout
 
 ```
