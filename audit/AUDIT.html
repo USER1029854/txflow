@@ -1,0 +1,893 @@
+<title>TxFlow Bridge Audit</title>
+
+<style>
+  /* ---------- tokens: light (complete palette lives here) ---------- */
+  :root {
+    --ground:      #F1F4F3;
+    --surface:     #E7ECEA;
+    --surface-2:   #DCE4E1;
+    --ink:         #131E1C;
+    --ink-soft:    #374744;
+    --muted:       #5F706C;
+    --rule:        #CFD9D6;
+    --rule-strong: #A9B8B4;
+    --accent:      #0A6555;
+    --accent-soft: #D7E7E2;
+    --caution:     #8A5310;
+    --caution-soft:#F0E4D2;
+    --shadow:      rgba(19, 30, 28, 0.07);
+
+    --f-mono: ui-monospace, "SF Mono", SFMono-Regular, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --f-text: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+
+    --measure: 38rem;
+    --col:     47rem;
+  }
+
+  /* ---------- tokens: dark via system preference (un-stamped viewers) ---------- */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #0C1312;
+      --surface:     #121C1A;
+      --surface-2:   #1A2624;
+      --ink:         #E2EAE7;
+      --ink-soft:    #B9C7C3;
+      --muted:       #849691;
+      --rule:        #22302D;
+      --rule-strong: #33443F;
+      --accent:      #55C3AB;
+      --accent-soft: #16302B;
+      --caution:     #D69B52;
+      --caution-soft:#2C2317;
+      --shadow:      rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  /* ---------- tokens: dark via explicit stamp ---------- */
+  :root[data-theme="dark"] {
+    --ground:      #0C1312;
+    --surface:     #121C1A;
+    --surface-2:   #1A2624;
+    --ink:         #E2EAE7;
+    --ink-soft:    #B9C7C3;
+    --muted:       #849691;
+    --rule:        #22302D;
+    --rule-strong: #33443F;
+    --accent:      #55C3AB;
+    --accent-soft: #16302B;
+    --caution:     #D69B52;
+    --caution-soft:#2C2317;
+    --shadow:      rgba(0, 0, 0, 0.4);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--f-text);
+    font-size: 17px;
+    line-height: 1.62;
+    margin: 0;
+    padding: 0 1.5rem 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .doc { max-width: 62rem; margin: 0 auto; }
+
+  /* ---------- masthead ---------- */
+  .masthead {
+    padding: 4.5rem 0 2rem;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 1.4rem;
+  }
+  .eyebrow b { color: var(--accent); font-weight: 600; }
+  h1 {
+    font-family: var(--f-mono);
+    font-size: clamp(1.9rem, 5vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    text-wrap: balance;
+    margin: 0 0 1.1rem;
+  }
+  .standfirst {
+    max-width: var(--measure);
+    font-size: 1.16rem;
+    color: var(--ink-soft);
+    margin: 0 0 2.4rem;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1.4rem 2rem;
+    padding-top: 0.4rem;
+  }
+  .fact dt {
+    font-family: var(--f-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+  .fact dd {
+    margin: 0;
+    font-family: var(--f-mono);
+    font-size: 0.87rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- the verdict stamp ---------- */
+  .verdict {
+    margin: 3rem 0 4rem;
+    border: 1px solid var(--accent);
+    background: var(--accent-soft);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2rem;
+    padding: 2rem 2.2rem;
+  }
+  .verdict-figure {
+    font-family: var(--f-mono);
+    font-size: clamp(3.6rem, 11vw, 6rem);
+    font-weight: 700;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    color: var(--accent);
+  }
+  .verdict-label {
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 0.6rem;
+    font-weight: 600;
+  }
+  .verdict p { margin: 0; color: var(--ink-soft); font-size: 1.02rem; }
+  .verdict p + p { margin-top: 0.7rem; }
+
+  /* ---------- sections with numbered rail ---------- */
+  .sec {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 2.4rem;
+    padding: 2.8rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  .rail {
+    font-family: var(--f-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+  }
+  .rail .num {
+    display: block;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    color: var(--rule-strong);
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+  .col { max-width: var(--col); min-width: 0; }
+
+  h2 {
+    font-family: var(--f-mono);
+    font-size: 1.42rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+    margin: 0 0 1.3rem;
+  }
+  h3 {
+    font-family: var(--f-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 2.4rem 0 0.9rem;
+  }
+  .col > p, .col > ul, .col > ol, .col > .note { max-width: var(--measure); }
+  p { margin: 0 0 1.05rem; }
+  ul, ol { margin: 0 0 1.05rem; padding-left: 1.3rem; }
+  li { margin-bottom: 0.5rem; }
+  li::marker { color: var(--muted); }
+
+  strong { font-weight: 700; color: var(--ink); }
+  em { font-style: italic; color: var(--ink-soft); }
+  a { color: var(--accent); text-underline-offset: 0.18em; }
+  a:focus-visible, tr:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  code, .mono {
+    font-family: var(--f-mono);
+    font-size: 0.845em;
+    background: var(--surface);
+    padding: 0.1em 0.35em;
+    border-radius: 2px;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- pull quote: the accounting identity ---------- */
+  .identity {
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    padding: 1.3rem 1.5rem;
+    margin: 0 0 1.4rem;
+    font-size: 1.06rem;
+    color: var(--ink);
+  }
+  .identity p:last-child { margin-bottom: 0; }
+
+  /* ---------- evidence blocks ---------- */
+  .scroll { overflow-x: auto; margin: 0 0 1.5rem; border: 1px solid var(--rule); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  caption {
+    caption-side: top;
+    text-align: left;
+    font-family: var(--f-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.85rem 1rem 0.7rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  th, td {
+    text-align: left;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  th {
+    font-family: var(--f-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td { font-family: var(--f-text); color: var(--ink-soft); }
+  td.k { font-family: var(--f-mono); font-size: 0.82rem; color: var(--ink); white-space: nowrap; }
+  td.num-cell { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+
+  pre {
+    margin: 0;
+    padding: 1.1rem 1.2rem;
+    font-family: var(--f-mono);
+    font-size: 0.79rem;
+    line-height: 1.72;
+    color: var(--ink-soft);
+    white-space: pre;
+  }
+  pre b { color: var(--accent); font-weight: 600; }
+  pre i { color: var(--muted); font-style: normal; }
+
+  .ok  { color: var(--accent); font-weight: 700; font-family: var(--f-mono); }
+
+  /* ---------- coverage ledger ---------- */
+  .ledger { list-style: none; padding: 0; margin: 0 0 1.6rem; max-width: var(--col); }
+  .ledger li {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 1.2rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--rule);
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+  .ledger li:first-child { border-top: 1px solid var(--rule); }
+  .verdict-chip {
+    font-family: var(--f-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 700;
+    padding: 0.22rem 0.45rem;
+    border: 1px solid var(--rule-strong);
+    color: var(--muted);
+    height: fit-content;
+    text-align: center;
+    white-space: nowrap;
+    background: var(--surface);
+  }
+  .v-mitigated   { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .v-unreachable { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .v-nogain      { color: var(--caution); border-color: var(--caution); background: var(--caution-soft); }
+  .ledger b { color: var(--ink); font-weight: 700; }
+
+  /* ---------- posture callout ---------- */
+  .posture {
+    border: 1px solid var(--caution);
+    background: var(--caution-soft);
+    padding: 1.5rem 1.6rem;
+    margin: 0 0 1.5rem;
+    max-width: var(--col);
+  }
+  .posture h3 { color: var(--caution); margin-top: 0; }
+  .posture p { max-width: var(--measure); }
+  .posture p:last-child { margin-bottom: 0; }
+
+  .note { color: var(--muted); font-size: 0.95rem; }
+
+  footer {
+    border-top: 1px solid var(--rule-strong);
+    padding-top: 1.6rem;
+    margin-top: 2.5rem;
+    font-family: var(--f-mono);
+    font-size: 0.72rem;
+    line-height: 1.8;
+    color: var(--muted);
+    max-width: var(--col);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 820px) {
+    .sec { grid-template-columns: 1fr; gap: 1rem; }
+    .rail { position: static; }
+    .rail .num { display: inline-block; font-size: 1rem; margin-right: 0.6rem; margin-bottom: 0; }
+    .verdict { grid-template-columns: 1fr; gap: 1rem; padding: 1.6rem; }
+    .ledger li { grid-template-columns: 1fr; gap: 0.45rem; }
+    .verdict-chip { justify-self: start; }
+    body { padding: 0 1.1rem 4rem; font-size: 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<article class="doc">
+
+  <header class="masthead">
+    <p class="eyebrow">Bridge2 &middot; Arbitrum One &middot; chainid 42161 &middot; <b>exploitability review</b></p>
+    <h1>TxFlow Bridge Audit</h1>
+    <p class="standfirst">
+      Can an attacker with no keys, no privileges, and little capital extract protocol-scale value
+      or seize control of this bridge? The question asked was narrow and economic, not stylistic.
+    </p>
+    <dl class="facts">
+      <div class="fact"><dt>Target</dt><dd>0xcDE3F99bCB4c91e19124e41730489EAeFEc24565</dd></div>
+      <div class="fact"><dt>Custodied at review</dt><dd>14,780,289.11 USDC</dd></div>
+      <div class="fact"><dt>Authority</dt><dd>3-of-4 hot &middot; 3-of-4 cold</dd></div>
+      <div class="fact"><dt>Egress paths</dt><dd>1</dd></div>
+    </dl>
+  </header>
+
+  <div class="verdict">
+    <div class="verdict-figure">0</div>
+    <div>
+      <p class="verdict-label">Qualifying findings</p>
+      <p>
+        No reachable state was found in which an unprivileged, low-capital attacker gains value or authority
+        disproportionate to what they contribute.
+      </p>
+      <p>
+        The contract has exactly one fund-egress path, gated by a 3-of-4 signature quorum <em>and</em> a dispute
+        window <em>and</em> a separate finalizer role. Every gate held under the adversarial models applied.
+        What remains is <strong>key-custody risk, not code risk</strong>.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================ 00 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">00</span>Provenance</div>
+    <div class="col">
+      <h2>What was actually audited</h2>
+      <p>
+        Every layer of the &ldquo;this is a clean fork&rdquo; claim was re-verified from scratch rather than
+        inherited from the earlier mapping report &mdash; because a doctored baseline would make a diff-based
+        review blind by construction.
+      </p>
+
+      <div class="scroll">
+        <table>
+          <caption>Verification receipts</caption>
+          <thead>
+            <tr><th scope="col">Check</th><th scope="col">Method</th><th scope="col">Result</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Repo sources = deployed bytecode&rsquo;s sources</td>
+              <td>Byte-compare all 31 files in the Etherscan standard-json-input payload against the repo tree</td>
+              <td><span class="ok">31/31 identical</span></td>
+            </tr>
+            <tr>
+              <td>In-repo Hyperliquid baseline = real Hyperliquid</td>
+              <td>Fetched <span class="mono">hyperliquid-dex/contracts@master</span> directly and diffed</td>
+              <td><span class="ok">byte-identical</span> &mdash; the baseline is genuine, so the clean diff means something</td>
+            </tr>
+            <tr>
+              <td>Bundled OpenZeppelin 5.4.0 = stock</td>
+              <td>Read the files that land in <span class="mono">Bridge2</span>&rsquo;s runtime: Pausable, ReentrancyGuard, SafeERC20, Context, IERC20, IERC20Permit, ArbSys</td>
+              <td>Unmodified; standard selectors</td>
+            </tr>
+            <tr>
+              <td>Live state = reported state</td>
+              <td><span class="mono">eth_call</span> against Arbitrum One</td>
+              <td>Confirmed</td>
+            </tr>
+            <tr>
+              <td>Validator set membership</td>
+              <td>Recomputed <span class="mono">keccak256(abi.encode(validators, powers, epoch))</span> locally</td>
+              <td>Matches live hot/cold checkpoints exactly</td>
+            </tr>
+            <tr>
+              <td>Signature scheme model</td>
+              <td>Decoded a live <span class="mono">batchedRequestWithdrawals</span> tx, rebuilt the EIP-712 digest from source, ran <span class="mono">ecrecover</span></td>
+              <td><span class="ok">recovered 3 real hot validators</span> &mdash; model confirmed on production data</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>
+        The TxFlow&harr;Hyperliquid delta is four hunks, none semantic: a comment rebrand, OZ 4.x&rarr;5.4.0
+        import paths, an added <code>|| block.chainid == 31337</code> local-dev branch, and the EIP-712 domain
+        change (<code>"Exchange"/"1"</code> &rarr; <code>"TxFlow"/"869"</code>) &mdash; which is the
+        <em>correct</em> change. It is precisely what stops TxFlow validator signatures from replaying against
+        Hyperliquid&rsquo;s own live bridge, and vice versa.
+      </p>
+
+      <h3>Live state at review time</h3>
+      <div class="scroll">
+        <table>
+          <caption>Read via eth_call, chainid 42161</caption>
+          <tbody>
+            <tr><td class="k">paused</td><td class="num-cell">false</td><td class="k">disputePeriodSeconds</td><td class="num-cell">200</td></tr>
+            <tr><td class="k">epoch</td><td class="num-cell">1</td><td class="k">blockDurationMillis</td><td class="num-cell">350</td></tr>
+            <tr><td class="k">totalValidatorPower</td><td class="num-cell">4,000</td><td class="k">lockerThreshold</td><td class="num-cell">1</td></tr>
+            <tr><td class="k">nValidators</td><td class="num-cell">4</td><td class="k">pendingValidatorSetUpdate</td><td class="num-cell">none in flight</td></tr>
+            <tr><td class="k">getLockersVotingLock()</td><td class="num-cell">[ ]</td><td class="k">usdcToken</td><td class="num-cell">0xaf88&hellip;5831 (Circle)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The critical path, confirmed on production data</h3>
+      <div class="scroll">
+        <pre><i>from tx 0xbba4572e…6d2766</i>
+
+domainSeparator = <b>0x19a64929655c17c91003952f3f4446e67b7e6fb0201ae64735de525dc9a06922</b>
+  = keccak(EIP712Domain, keccak("TxFlow"), keccak("869"), 42161, address(0))    <i>← derived from source</i>
+
+message         = <b>0xf1fe9f82e103cb335a2637dca5b388caa3011679a0d5f8fb2132c94c2e63a168</b>
+  = hash(Agent("a", keccak(abi.encode(bridge, keccak(abi.encode(
+        "requestWithdrawal", user, destination, 999000000, 1786817125397))))))
+
+ecrecover(\x19\x01 ‖ domainSeparator ‖ message, sig[0..2]) →
+    0x31f7babd…8134   <i>validator index 0</i>
+    0xF4E71B19…26e7   <i>validator index 1</i>
+    0xB4ff72F6…02a0   <i>validator index 3</i>
+
+quorum:  3 × 3000 = 9000  >  2 × 4000 = 8000   <b>✓</b></pre>
+      </div>
+      <p>
+        The three signatures form a strictly increasing <em>subsequence</em> of the validator set (0, 1, 3)
+        &mdash; exactly what <code>checkValidatorSignatures</code>&rsquo;s single-cursor loop requires. The
+        scheme behaves in production precisely as the source predicts, which is what licenses the invariant
+        reasoning below.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ 01 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">01</span>System model</div>
+    <div class="col">
+      <h2>What backs each unit of value</h2>
+      <p>
+        This contract keeps no internal ledger. There are no shares, no balances, no pricing, no fees, and
+        &mdash; verified by grep &mdash; <strong>no division operation anywhere</strong> in
+        <code>Bridge2.sol</code> or <code>Signature.sol</code>, nor any <code>unchecked</code> block or inline
+        assembly. There is therefore no share-accounting or rounding surface to attack. The economic identity
+        it must uphold is purely authorization-shaped:
+      </p>
+      <div class="identity">
+        <p>
+          Every USDC unit leaving the contract must correspond to exactly one hot-quorum-signed withdrawal
+          message that <em>(a)</em> was never invalidated, <em>(b)</em> survived the dispute window in both
+          wall-clock and L2-block terms, and <em>(c)</em> was released by a registered finalizer &mdash; and
+          each such message may leave value at most once.
+        </p>
+      </div>
+      <p>
+        The solvency half of the identity (L1 credits &le; bridge USDC) is maintained <em>off-chain</em> by the
+        Tendermint L1, which debits a user&rsquo;s balance when it signs a withdrawal. The contract&rsquo;s job
+        is to make signed intent non-forgeable, non-replayable, and non-accelerable.
+      </p>
+
+      <h3>Where value enters</h3>
+      <ul>
+        <li><strong>Direct ERC-20 transfer</strong> to the bridge address. No contract code executes. Note that
+          the declared <code>event Deposit</code> is <strong>never emitted anywhere</strong> &mdash; as in
+          upstream Hyperliquid &mdash; so L1 deposit crediting must be driven by USDC <code>Transfer</code>
+          logs, not by a bridge event.</li>
+        <li><strong><code>batchedDepositWithPermit</code></strong> &mdash; fully permissionless: anyone may
+          relay anyone&rsquo;s EIP-2612 permit. It can only move value <em>from the permit signer into the
+          bridge</em>, never anywhere else.</li>
+      </ul>
+
+      <h3>Where value leaves</h3>
+      <p>
+        Exactly one line &mdash; <code>usdcToken.safeTransfer(withdrawal.destination, withdrawal.usd)</code>
+        at <code>Bridge2.sol:366</code>, reachable only from <code>finalizeWithdrawal</code> &larr;
+        <code>batchedFinalizeWithdrawals</code>, which is finalizer-gated, <code>nonReentrant</code>, and
+        <code>whenNotPaused</code>.
+      </p>
+
+      <h3>Authority model</h3>
+      <p>
+        No owner, no admin, no proxy, no upgrade path, no initializer. <code>usdcToken</code> and
+        <code>domainSeparator</code> are set once in the constructor and have no setter. All authority is
+        off-chain EOA signature quorum over two 4-key clusters sharing one <code>powers</code> array
+        (1000 each, total 4000); quorum is <code>3 × signed &gt; 2 × total</code> &rArr; <strong>3 of 4</strong>.
+      </p>
+      <div class="scroll">
+        <table>
+          <caption>Capability &rarr; gate</caption>
+          <thead><tr><th scope="col">Capability</th><th scope="col">Gate</th><th scope="col">Where</th></tr></thead>
+          <tbody>
+            <tr><td>Request withdrawal (any destination)</td><td>hot 3-of-4</td><td class="k">batchedRequestWithdrawals</td></tr>
+            <tr><td>Update validator set</td><td>hot 3-of-4 + dispute window</td><td class="k">updateValidatorSet</td></tr>
+            <tr><td><strong>Add</strong> locker / finalizer</td><td>hot 3-of-4</td><td class="k">modifyLocker(_,true)</td></tr>
+            <tr><td><strong>Remove</strong> locker / finalizer</td><td><strong>cold</strong> 3-of-4</td><td class="k">modifyLocker(_,false)</td></tr>
+            <tr><td>Invalidate pending withdrawals</td><td><strong>cold</strong> 3-of-4</td><td class="k">invalidateWithdrawals</td></tr>
+            <tr><td>Retune dispute period / block duration / threshold</td><td><strong>cold</strong> 3-of-4</td><td class="k">changeX</td></tr>
+            <tr><td>Pause the bridge</td><td>any 1 locker (threshold = 1)</td><td class="k">voteEmergencyLock</td></tr>
+            <tr><td>Unpause</td><td><strong>cold</strong> 3-of-4, atomically installing a new set</td><td class="k">emergencyUnlock</td></tr>
+            <tr><td>Release funds / apply set update</td><td>any 1 finalizer</td><td class="k">batchedFinalizeWithdrawals</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        The asymmetry is deliberate and correct: <strong>granting</strong> privilege is hot,
+        <strong>revoking</strong> it is cold &mdash; so a hot-key compromise cannot strip the honest
+        party&rsquo;s veto.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ 02 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">02</span>Invariants</div>
+    <div class="col">
+      <h2>The targets</h2>
+      <p>A vulnerability here is a reachable state breaking one of these.</p>
+      <div class="scroll">
+        <table>
+          <caption>13 invariants derived from the model</caption>
+          <tbody>
+            <tr><td class="k">I1</td><td>USDC leaves only via <span class="mono">finalizeWithdrawal</span>, and only for a message with a recorded <span class="mono">requestedTime</span>.</td></tr>
+            <tr><td class="k">I2</td><td>A withdrawal message can be requested at most once and finalized at most once.</td></tr>
+            <tr><td class="k">I3</td><td>Counted <span class="mono">cumulativePower</span> never exceeds the summed power of validators whose signatures the caller actually holds.</td></tr>
+            <tr><td class="k">I4</td><td>A supplied validator set is authoritative only if it hashes to the stored checkpoint, and <span class="mono">totalValidatorPower</span> always equals the &Sigma; of powers inside it.</td></tr>
+            <tr><td class="k">I5</td><td>Signatures are bound to this contract, this chain, and this protocol &mdash; no cross-contract, cross-chain, or cross-protocol replay.</td></tr>
+            <tr><td class="k">I6</td><td>Signed payload fields cannot be altered by the relayer without invalidating the signature.</td></tr>
+            <tr><td class="k">I7</td><td>The dispute window cannot be shortened, skipped, or satisfied early by any caller.</td></tr>
+            <tr><td class="k">I8</td><td>The dispute window cannot be <em>reset</em> on an already-pending withdrawal.</td></tr>
+            <tr><td class="k">I9</td><td>Locker and finalizer sets change only via signature-gated paths; nobody self-grants.</td></tr>
+            <tr><td class="k">I10</td><td>Once paused, only a cold quorum can unpause; a hot quorum cannot.</td></tr>
+            <tr><td class="k">I11</td><td>No admin-escalation path exists &mdash; no owner, initializer, upgrade, delegatecall, or arbitrary external call.</td></tr>
+            <tr><td class="k">I12</td><td>No permissionless entry point moves a third party&rsquo;s tokens without that party&rsquo;s own valid signature.</td></tr>
+            <tr><td class="k">I13</td><td>Validator-set epoch is strictly monotonic, so an old signed set cannot be re-installed.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 03 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">03</span>Triage</div>
+    <div class="col">
+      <h2>Where the money is</h2>
+      <p>Effort was concentrated by custody weight, not spread uniformly. This order is the review order:</p>
+      <ol>
+        <li><strong><code>finalizeWithdrawal</code></strong> &mdash; the only egress. 100% of TVL.</li>
+        <li><strong><code>checkValidatorSignatures</code></strong> &mdash; the single gate every privileged action funnels through. Compromise it once and every other gate falls.</li>
+        <li><strong><code>requestWithdrawal</code> + <code>getDisputePeriodErrorCode</code></strong> &mdash; creates the liability and times the only human-in-the-loop check.</li>
+        <li><strong><code>updateValidatorSet</code> / <code>emergencyUnlock</code></strong> &mdash; authority transfer; a bad set here is equivalent to owning the bridge.</li>
+        <li><strong><code>batchedDepositWithPermit</code></strong> &mdash; the only permissionless function that touches tokens, and the only place a keyless attacker can make the contract call out at all.</li>
+        <li>Locker/finalizer mutation and the pause state machine.</li>
+        <li><strong><code>Signature.sol</code></strong> &mdash; 50 lines, every one load-bearing.</li>
+      </ol>
+      <p class="note">
+        <code>USDCTestToken.sol</code> and <code>BatchDeposit.sol</code> were reviewed and deprioritized:
+        neither is referenced by <code>Bridge2</code>, and neither custodies anything.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ 04 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">04</span>Findings</div>
+    <div class="col">
+      <h2>None &mdash; and what that means</h2>
+      <p>
+        No candidate survived both falsification and the disproportionality gate. To be explicit about the bar
+        rather than hiding behind it: a finding would have required a concrete state, reachable using only
+        flash loans, atomic composition, Sybil addresses, repeated interaction, hostile-but-compliant token
+        behavior, or boundary inputs, in which the attacker ends up ahead by an amount not proportional to
+        their own stake.
+      </p>
+      <p>
+        Twenty-six candidates were generated and traced. Several are <em>real defects</em> &mdash; they simply
+        do not pay an attacker, or they require the very keys that already own the money. Reporting those as
+        findings would inflate the signal, so they appear as coverage, not elevated.
+      </p>
+      <p>The two mechanisms most likely to hide a bug were attacked hardest, and held:</p>
+
+      <h3>checkValidatorSignatures is sound &nbsp;&mdash;&nbsp; I3</h3>
+      <p>
+        The loop keeps a single cursor into the signature array and advances it only on a match, so counted
+        power is a sum over <em>strictly increasing, distinct</em> validator indices, each backed by a
+        <em>distinct</em> signature entry. The supplied set is hash-pinned to the checkpoint, and the indexed
+        read is provably in bounds because the cursor breaks the moment it reaches <code>nSignatures</code>.
+      </p>
+      <p>
+        Signature malleability (<code>s &rarr; n&minus;s</code>, <code>v ^= 1</code>) yields a second
+        byte-distinct signature recovering the same address &mdash; but that buys nothing: dedup and replay
+        protection key off the <em>message</em>, never the signature bytes. Double-counting one validator would
+        additionally require that validator to occupy two indices of the set, which the live checkpoint
+        (4 distinct addresses, verified above) does not.
+      </p>
+
+      <h3>The dispute window cannot be accelerated &nbsp;&mdash;&nbsp; I7</h3>
+      <p>
+        Both conditions read only <code>block.timestamp</code>, <code>ArbSys.arbBlockNumber()</code>, and
+        values stored at request time. No attacker-supplied quantity enters either comparison. With the live
+        parameters:
+      </p>
+      <div class="scroll">
+        <pre>block condition:  Δblocks × 350 &gt; 1000 × 200   ⇒   Δ ≥ <b>572 blocks</b> ≈ 143 s  <i>(at ~250 ms cadence)</i>
+time condition:   block.timestamp &gt; requestedTime + <b>200 s</b>
+
+⇒ the 200 s wall-clock condition is the binding one</pre>
+      </div>
+      <p>
+        Both expressions are checked <code>uint64</code> math on operands that cannot approach overflow at live
+        values.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ 05 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">05</span>Coverage</div>
+    <div class="col">
+      <h2>Candidates considered and dismissed</h2>
+      <p>Each line is a candidate traced to a conclusion, not a checklist item.</p>
+
+      <h3>Signature &amp; quorum</h3>
+      <ul class="ledger">
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Double-counting one validator&rsquo;s power</b> via duplicate signature entries &mdash; cursor advances per match; live set has 4 distinct addresses.</span></li>
+        <li><span class="verdict-chip v-nogain">needs quorum</span><span><b>Power amplification via duplicated addresses in the set</b> (the source comment explicitly permits duplicates) &mdash; would be real: 3 duplicates of one key means that key alone reaches quorum. But installing such a set already requires quorum; live set verified duplicate-free.</span></li>
+        <li><span class="verdict-chip v-nogain">no gain</span><span><b>Signature malleability</b> accepted by raw <span class="mono">ecrecover</span> &mdash; dedup keys on message, not signature.</span></li>
+        <li><span class="verdict-chip v-mitigated">mitigated</span><span><b><span class="mono">ecrecover</span> returning zero address</b> on a malformed <span class="mono">v</span> &mdash; explicitly rejected in <span class="mono">recoverSigner</span>.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Out-of-bounds signature read</b> &mdash; cursor breaks at <span class="mono">nSignatures</span>; provably in bounds.</span></li>
+        <li><span class="verdict-chip v-mitigated">mitigated</span><span><b>Cross-protocol replay of Hyperliquid validator signatures</b> &mdash; EIP-712 domain name and version differ; digest confirmed distinct by construction.</span></li>
+        <li><span class="verdict-chip v-mitigated">mitigated</span><span><b>Cross-contract replay</b> &mdash; <span class="mono">address(this)</span> is inside <span class="mono">connectionId</span>.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>ABI-encoding ambiguity between message types</b> &mdash; distinct literal tags of distinct lengths inside <span class="mono">abi.encode</span>; would need a keccak collision.</span></li>
+        <li><span class="verdict-chip v-mitigated">mitigated</span><span><b><span class="mono">totalValidatorPower</span> drifting from the hashed checkpoint</b> &mdash; both written atomically from the same array.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Hot vs cold quorum threshold divergence</b> &mdash; both sets share one <span class="mono">powers</span> array.</span></li>
+      </ul>
+
+      <h3>Withdrawal lifecycle</h3>
+      <ul class="ledger">
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Relayer mutating destination or amount after signing</b> &mdash; all four fields are inside the signed message.</span></li>
+        <li><span class="verdict-chip v-mitigated">mitigated</span><span><b>Replaying a signed withdrawal for a second payout</b> &mdash; guarded by the requested-time check and one-way <span class="mono">finalizedWithdrawals</span>.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Resetting a pending withdrawal&rsquo;s dispute timer to starve it</b> &mdash; re-request returns early before any state write.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Finalizing before the window elapses</b> &mdash; no attacker-controlled input in either condition.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>uint64 overflow / underflow in the dispute arithmetic</b> &mdash; not attacker-influenced; would require <span class="mono">arbBlockNumber()</span> to decrease.</span></li>
+        <li><span class="verdict-chip v-nogain">privileged</span><span><b>Requested withdrawals never expire</b>; a finalizer may release an ancient request at any time &mdash; real design property, but finalizer-gated.</span></li>
+        <li><span class="verdict-chip v-nogain">no gain</span><span><b>One blacklisted destination reverting an entire finalize batch</b> &mdash; self-healing: the finalizer re-batches without that message.</span></li>
+      </ul>
+
+      <h3>Authority &amp; pause</h3>
+      <ul class="ledger">
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Self-granting locker or finalizer status</b> &mdash; both mutators are signature-gated.</span></li>
+        <li><span class="verdict-chip v-mitigated">mitigated</span><span><b>Hot quorum removing an honest locker</b> to clear the way for a fraudulent withdrawal &mdash; removal requires <em>cold</em> quorum.</span></li>
+        <li><span class="verdict-chip v-mitigated">mitigated</span><span><b>Hot quorum unpausing a locked bridge</b> &mdash; <span class="mono">emergencyUnlock</span> is cold-only and <span class="mono">whenPaused</span>.</span></li>
+        <li><span class="verdict-chip v-nogain">no gain</span><span><b>Unbounded replay of a signed <span class="mono">updateValidatorSet</span> message</b> to reset its dispute clock forever (~$0.01/tx; this path has no used-message check) &mdash; real griefing vector, but zero attacker gain and a clean recovery path: pause + cold <span class="mono">emergencyUnlock</span>, which is replay-protected.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Re-installing an old validator set</b> &mdash; new epoch must exceed the active epoch, which is itself hash-pinned.</span></li>
+        <li><span class="verdict-chip v-nogain">needs quorum</span><span><b>Bricking the bridge via extreme parameters</b> &mdash; powers summing past <span class="mono">uint64.max/2</span>, an epoch of <span class="mono">uint64.max</span>, or <span class="mono">blockDurationMillis = 0</span>. Latent footguns, all present upstream; each requires the quorum that already controls the funds.</span></li>
+        <li><span class="verdict-chip v-nogain">privileged</span><span><b>A locker re-pausing immediately after every unlock</b> (threshold 1) &mdash; requires a locker key, and cold quorum can revoke that locker while paused.</span></li>
+        <li><span class="verdict-chip v-mitigated">benign</span><span><b>Votes accumulating while paused</b> &mdash; <span class="mono">emergencyUnlock</span> clears the array.</span></li>
+      </ul>
+
+      <h3>Permissionless surface &amp; token behavior</h3>
+      <ul class="ledger">
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Pulling more than the permit-signed amount</b> &mdash; EIP-2612 <span class="mono">permit</span> <em>overwrites</em> the allowance to exactly <span class="mono">usd</span>, and <span class="mono">transferFrom</span> consumes exactly that.</span></li>
+        <li><span class="verdict-chip v-nogain">unusable</span><span><b>Dangling allowance when permit succeeds but transfer reverts</b> (caught, not bubbled) &mdash; the only consumer needs a fresh signature that would overwrite it anyway, and funds would land in the bridge, not with the attacker.</span></li>
+        <li><span class="verdict-chip v-mitigated">dead end</span><span><b>Reentrancy via USDC&rsquo;s EIP-1271 path</b> &mdash; confirmed live: <span class="mono">FiatTokenV2_2.permit</span> routes through <span class="mono">SignatureChecker</span>, so a contract <span class="mono">user</span> receives a staticcall inside the deposit. But the function is <span class="mono">nonReentrant</span>, and every non-guarded function requires signatures or roles the attacker lacks.</span></li>
+        <li><span class="verdict-chip v-unreachable">unreachable</span><span><b>Setting <span class="mono">user = address(this)</span></b> to make the bridge permit itself and drain its own balance &mdash; the bridge has no <span class="mono">isValidSignature</span> and no fallback, so the check returns false and permit reverts into the catch.</span></li>
+        <li><span class="verdict-chip v-unreachable">out of reach</span><span><b>Hostile token semantics</b> &mdash; fee-on-transfer, rebasing, returns-false, multi-entrypoint. <span class="mono">usdcToken</span> is immutable, set to Circle&rsquo;s native USDC, with no setter anywhere in the ABI.</span></li>
+        <li><span class="verdict-chip v-unreachable">no lever</span><span><b>Forging a creditable deposit without moving value</b> &mdash; the contract emits no deposit-success event at all, so crediting is necessarily driven by real USDC <span class="mono">Transfer</span> logs.</span></li>
+        <li><span class="verdict-chip v-unreachable">absent</span><span><b>Precision, rounding, first-depositor, empty-pool, share-inflation classes</b> &mdash; structurally absent: no division, no shares, no internal balances anywhere in the contract.</span></li>
+      </ul>
+
+      <h3>Bundled non-bridge code</h3>
+      <ul class="ledger">
+        <li><span class="verdict-chip v-nogain">not wired</span><span><b><span class="mono">USDCTestToken.mint()</span> has no access control</b> &mdash; anyone can mint unlimited supply, and <span class="mono">INITIAL_SUPPLY = 10^42</span> is a decimals bug. Dismissed: not the bridge&rsquo;s token, not referenced by <span class="mono">Bridge2</span>, custodies nothing; it appears in the verification payload only because Etherscan submits the whole compilation unit.</span></li>
+        <li><span class="verdict-chip v-nogain">not wired</span><span><b><span class="mono">BatchDeposit</span> ignores transfer return values</b> &mdash; but <span class="mono">from</span> is hardcoded to <span class="mono">msg.sender</span>, so it cannot spend a third party&rsquo;s approval, and it emits nothing, so no indexer can be fooled.</span></li>
+      </ul>
+
+      <h3>Explicitly out of scope</h3>
+      <ul class="ledger">
+        <li><span class="verdict-chip">out of scope</span><span><b>Sequencer and mempool ordering</b> &mdash; front-running an honest locker&rsquo;s lock vote; front-running a permit to grief a depositor.</span></li>
+        <li><span class="verdict-chip">out of scope</span><span><b>Upstream Circle authority</b> &mdash; USDC proxy-admin upgrade, blacklisting the bridge, network-wide pause.</span></li>
+        <li><span class="verdict-chip">out of scope</span><span><b>Arbitrum infrastructure</b> &mdash; <span class="mono">ArbSys</span> semantics, sequencer timestamp discretion, force-inclusion latency.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============================ 06 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">06</span>Posture</div>
+    <div class="col">
+      <h2>Not findings &mdash; but the reader should know</h2>
+      <p>
+        These do not meet the bar: each requires the keys that already control the funds. But an audit that
+        stayed silent about them would be misleading about where this bridge&rsquo;s actual risk lives.
+      </p>
+
+      <div class="posture">
+        <h3>The dispute period is structurally unwitnessed</h3>
+        <p>
+          Lockers and finalizers are <em>exactly</em> the four hot validator addresses &mdash; confirmed live
+          (<code>lockers()</code> and <code>finalizers()</code> true for all four hot keys, false for all four
+          cold keys) and by the complete absence of <code>ModifiedLocker</code> / <code>ModifiedFinalizer</code>
+          events since deployment.
+        </p>
+        <p>
+          So a party holding 3 of 4 hot keys can sign a withdrawal for the full $14.78&nbsp;M, relay it, wait
+          <strong>200 seconds</strong>, and finalize it with one of those same keys. The window&rsquo;s only
+          defenders are the 4th hot key &mdash; held by the same operator set &mdash; or a cold quorum landing
+          <code>invalidateWithdrawals</code> inside 200 seconds, which for air-gapped keys that have never sent
+          a transaction (nonce 0, zero ETH, so a relayer must also be arranged) is not a realistic response
+          time.
+        </p>
+        <p>
+          The two-of-two design intent &mdash; <em>hot signs, an independent party watches</em> &mdash; is not
+          instantiated. Raising <code>disputePeriodSeconds</code>, or registering a finalizer or locker outside
+          the hot set, would restore it. Both are cold-quorum operations requiring no redeploy.
+        </p>
+      </div>
+
+      <p>
+        <strong><code>lockerThreshold = 1</code> cuts both ways.</strong> It is the right setting for fast
+        defense, and it means a single compromised hot key can halt the bridge until a cold quorum convenes.
+        That trade is defensible &mdash; it should be a chosen trade.
+      </p>
+      <p>
+        <strong>Concentration.</strong> All four hot keys behave like one automated relayer fleet: nonces
+        6.4k&ndash;8k, ~0.09 ETH each, 100% of recent privileged calls. No on-chain evidence distinguishes four
+        independent operators from one.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================ 07 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">07</span>Assumptions</div>
+    <div class="col">
+      <h2>What this review could not see</h2>
+      <ol>
+        <li>
+          <strong>The TxFlow L1 is out of reach.</strong> No public source exists for the Tendermint side that
+          decides <em>what</em> validators sign, or for the indexer that credits deposits. This audit covers
+          only the custody leg. A bug in L1 withdrawal authorization would be invisible here and would need no
+          smart-contract flaw to drain the bridge.
+        </li>
+        <li>
+          <strong>Deposit crediting is assumed to key off USDC <code>Transfer</code> logs</strong> with
+          <code>from</code> as the credited party. The code forces this reading &mdash; there is no
+          deposit-success event &mdash; but it was not verified against the L1. <em>If</em> the indexer instead
+          credited <code>msg.sender</code>, <code>tx.origin</code>, or calldata rather than realized transfers,
+          that would be an unprivileged theft primitive: the contract deliberately swallows permit and transfer
+          failures and continues the batch, so a calldata-trusting indexer would credit deposits that never
+          moved. <strong>This is the single highest-value thing to verify next</strong>, and it is an off-chain
+          check.
+        </li>
+        <li>
+          <strong>EIP-712 domain reuse is unverified.</strong> <code>version = "869"</code> is presumed to be
+          TxFlow&rsquo;s L1 chain id. Because the bridge signs under <code>Agent("a", …)</code> &mdash; the same
+          envelope Hyperliquid-derived L1s use for <em>user</em> actions &mdash; an L1 API signing user actions
+          under an identical domain would put user-action digests and bridge digests in one namespace,
+          separated only by <code>connectionId</code> construction. No preimage-grinding path to a specific
+          bridge message was identified, and validators are not expected to sign user actions with hot keys, so
+          this did not become a finding. It needs re-examination against the real L1 signing code.
+        </li>
+        <li>
+          <strong>Stray-deployment status of the bundled test contracts is unresolved.</strong> A full Arbitrum
+          bytecode-similarity sweep was not run, so a live deployment of <code>USDCTestToken</code> holding real
+          approvals cannot be excluded. That changes nothing about <code>Bridge2</code>, whose
+          <code>usdcToken</code> is immutable and verified as Circle&rsquo;s.
+        </li>
+        <li>
+          <strong>Circle&rsquo;s USDC is assumed to behave as its verified source does</strong> &mdash; 6
+          decimals, no fee-on-transfer, no rebasing, no transfer callback. Its proxy admin can change that;
+          treated as shared industry infrastructure.
+        </li>
+        <li>
+          <strong><code>ArbSys.arbBlockNumber()</code> is assumed monotonic and honest</strong>, and block
+          cadence assumed ~250&nbsp;ms for the &ldquo;which condition binds&rdquo; arithmetic. If cadence fell
+          below ~350&nbsp;ms sustained, the block condition would bind instead and the effective window would
+          lengthen &mdash; the safe direction.
+        </li>
+        <li>
+          <strong>Live-state readings are point-in-time.</strong> Parameters are cold-quorum mutable; a future
+          <code>changeDisputePeriodSeconds</code> or <code>changeBlockDurationMillis</code> would change the
+          arithmetic above.
+        </li>
+        <li>
+          <strong>Not attempted:</strong> formal verification, fuzzing or symbolic execution against the
+          deployed bytecode, gas-griefing analysis of maximum-size batches, and off-chain relayer and
+          key-management review.
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============================ 08 ============================ -->
+  <section class="sec">
+    <div class="rail"><span class="num">08</span>Calibration</div>
+    <div class="col">
+      <h2>How much to trust a zero</h2>
+      <p>
+        Zero findings is a statement about this contract, not about the protocol as a whole.
+        <code>Bridge2</code> is a faithful fork of a battle-tested design whose two non-cosmetic changes are
+        both correct, and it presents an unusually small attack surface to an unprivileged attacker: one egress
+        path, no internal accounting, no arithmetic beyond two comparisons, no external calls other than an
+        immutable Circle USDC and an Arbitrum precompile, and no admin role to hijack.
+      </p>
+      <p>
+        The realistic threat to the $14.78&nbsp;M is <strong>key compromise or operator collusion</strong>,
+        amplified by the fact that the dispute period&rsquo;s defenders and the withdrawal&rsquo;s signers are
+        the same four keys. That is a custody and operational-independence problem, and no change to this
+        Solidity would fix it.
+      </p>
+      <p>
+        Confidence in the negative result is <strong>high</strong> for <code>Bridge2.sol</code> and
+        <code>Signature.sol</code> &mdash; the reasoning is first-principles, not diff-derived, and the critical
+        path was confirmed against production data. It is bounded by assumptions 1&ndash;3: the L1 and its
+        indexer are where an equivalent-severity bug could still live, and they were not in reach of this
+        review.
+      </p>
+    </div>
+  </section>
+
+  <footer>
+    Reviewed against 0xcDE3F99bCB4c91e19124e41730489EAeFEc24565 on Arbitrum One (chainid 42161).<br>
+    Balance, parameters, and role flags read live via the Etherscan v2 unified API; validator-set hashes,
+    EIP-712 domain separator, and withdrawal-message digests independently recomputed and signature recovery
+    reproduced locally.
+  </footer>
+
+</article>
